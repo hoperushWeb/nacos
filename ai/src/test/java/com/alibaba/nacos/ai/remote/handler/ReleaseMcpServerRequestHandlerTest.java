@@ -38,6 +38,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -135,6 +136,34 @@ class ReleaseMcpServerRequestHandlerTest {
         when(meta.getConnectionId()).thenReturn("111");
         ReleaseMcpServerResponse response = requestHandler.handle(request, meta);
         assertEquals(id, response.getMcpId());
+    }
+
+    @Test
+    void handleReleaseNewServerForSseShouldSetTransportProtocol() throws NacosException {
+        ReleaseMcpServerRequest request = new ReleaseMcpServerRequest();
+        request.setServerSpecification(buildMockServerSpecification(false, false));
+        String id = UUID.randomUUID().toString();
+        when(mcpServerOperationService.getMcpServerDetail(AiConstants.Mcp.MCP_DEFAULT_NAMESPACE,
+            null, "test",
+            "1.0.0")).thenThrow(
+                new NacosApiException(NacosException.NOT_FOUND, ErrorCode.MCP_SERVER_NOT_FOUND,
+                    ""));
+        when(endpointOperationService.generateService(AiConstants.Mcp.MCP_DEFAULT_NAMESPACE,
+            "test::1.0.0")).thenReturn(
+                Service.newService(AiConstants.Mcp.MCP_DEFAULT_NAMESPACE,
+                    Constants.MCP_SERVER_ENDPOINT_GROUP, "test"));
+        when(mcpServerOperationService.createMcpServer(eq(AiConstants.Mcp.MCP_DEFAULT_NAMESPACE),
+            eq(request.getServerSpecification()), isNull(), isNull(), isNotNull())).thenReturn(id);
+        when(meta.getConnectionId()).thenReturn("111");
+        ArgumentCaptor<McpEndpointSpec> endpointCaptor = ArgumentCaptor.forClass(
+            McpEndpointSpec.class);
+
+        ReleaseMcpServerResponse response = requestHandler.handle(request, meta);
+        assertEquals(id, response.getMcpId());
+        verify(mcpServerOperationService).createMcpServer(eq(AiConstants.Mcp.MCP_DEFAULT_NAMESPACE),
+            eq(request.getServerSpecification()), isNull(), isNull(), endpointCaptor.capture());
+        assertEquals(Constants.PROTOCOL_TYPE_HTTP,
+            endpointCaptor.getValue().getData().get(Constants.MCP_BACKEND_INSTANCE_PROTOCOL_KEY));
     }
     
     @Test

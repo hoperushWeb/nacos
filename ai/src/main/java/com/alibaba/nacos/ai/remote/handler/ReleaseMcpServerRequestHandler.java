@@ -16,6 +16,7 @@
 
 package com.alibaba.nacos.ai.remote.handler;
 
+import com.alibaba.nacos.ai.constant.Constants;
 import com.alibaba.nacos.api.annotation.Since;
 import com.alibaba.nacos.ai.index.McpServerIndex;
 import com.alibaba.nacos.ai.model.mcp.McpServerIndexData;
@@ -209,6 +210,8 @@ public class ReleaseMcpServerRequestHandler
         endpointSpecification.getData().put(CommonParams.NAMESPACE_ID, service.getNamespace());
         endpointSpecification.getData().put(CommonParams.GROUP_NAME, service.getGroup());
         endpointSpecification.getData().put(CommonParams.SERVICE_NAME, service.getName());
+        endpointSpecification.getData().put(
+            Constants.MCP_BACKEND_INSTANCE_PROTOCOL_KEY, Constants.PROTOCOL_TYPE_HTTP);
         return endpointSpecification;
     }
 }
